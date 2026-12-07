@@ -1,58 +1,88 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Absensi Karyawan Outsorcing (OS)
+Aplikasi web sederhana untuk mencatat kehadiran karyawan outsourcing berdasarkan lokasi penempatan (site). Dibuat dengan Laravel, MySQL, dan Bootstrap 5.
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+## Fitur 
+1. Data karyawan: ID karyawan, nama lengkap, dan site penempatan.
+2. Absen masuk dan pulang: karyawan dipilih dari daftar (dikelompokkan per site). Tanggal dan jam dicatat otomatis oleh server.
+3. Validasi absensi:
+    Absen masuk lebih dari sekali pada hari yang sama ditolak.
+    Absen pulang lebih dari sekali pada hari yang sama ditolak.
+    Absen pulang sebelum absen masuk ditolak.
+4. Riwayat dan rekap: menampilkan nama, site, tanggal, jam masuk, dan jam pulang, dengan filter tanggal dan site serta pagination.
+5. Tampilan responsif: dapat digunakan dari komputer maupun ponsel.
 
-## About Laravel
+## Teknologi 
+1. PHP 8.4.21 dan Laravel 13
+2. MySQL
+3. Bootstrap 5.3 (via CDN, tanpa build frontend)
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Instalasi
+syarat : terpasang PHP, Composer, MySQL.
+1. git clone <URL-REPOSITORY>
+2. cd <NAMA-FOLDER>
+3. composer install
+4. cp .env.example .env
+5. php artisan key:generate
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+untuk database :
+CREATE DATABASE absensi_os CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+sesuaikan bagian berikut di .env :
+APP_TIMEZONE=Asia/Jakarta
+APP_LOCALE=id
 
-## Learning Laravel
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=absensi_os (bebas)
+DB_USERNAME=root
+DB_PASSWORD=
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+jalankan migration dan seeder
+php artisan migrate --seed
+php artisan serve
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+Buka http://127.0.0.1:8000
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+## Data contoh(Seeder)
 
-## Agentic Development
+| ID | Nama | Site |
+|---|---|---|
+| OS-001 | Budi Santoso | Site Jakarta |
+| OS-002 | Siti Rahayu | Site Jakarta |
+| OS-003 | Agus Prasetyo | Site Jakarta |
+| OS-004 | Dewi Lestari | Site Surabaya |
+| OS-005 | Rudi Hartono | Site Surabaya |
+| OS-006 | Nina Wulandari | Site Surabaya |
 
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+## Struktur data
 
-```bash
-composer require laravel/boost --dev
+|Tabel | Kolom utama |
+|---|---|
+| sites |	id, name (unik) |
+| employees |	id, employee_code (unik), full_name, site_id (FK ke sites) |
+| attendances | id, employee_id (FK ke employees), date, check_in_at, check_out_at (nullable) |
 
-php artisan boost:install
-```
+## Keputusan desain
+1. Satu baris per karyawan per hari. Baris attendances dibuat saat absen masuk, lalu check_out_at diisi saat absen pulang.
+2. Validasi dijaga di database. Unique constraint (employee_id, date) mencegah absen masuk ganda, termasuk jika dua request datang bersamaan. Absen pulang memakai update bersyarat (WHERE check_out_at IS NULL) agar tidak tertimpa.
+3. Waktu selalu dari server. Tanggal dan jam dicatat lewat now() di server, bukan dari input pengguna, sehingga tidak bisa dimanipulasi dari form.
+4. Zona waktu Asia/Jakarta. Perlu diatur dengan benar karena kolom date dihitung dari waktu server. Dengan UTC, absen sebelum pukul 07.00 WIB akan tercatat pada tanggal sebelumnya.
+5. Bootstrap via CDN. Tidak perlu npm install atau build, sehingga proyek mudah dijalankan penilai. Membutuhkan koneksi internet saat membuka halaman.
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+## Alur pengunaan 
+1. Buka halaman Absen, pilih karyawan, lalu klik Absen Masuk atau Absen Pulang.
+2. Pesan keberhasilan atau penolakan tampil di bagian atas halaman.
+3. Buka halaman Riwayat untuk melihat rekap dan memfilter berdasarkan tanggal dan site.
 
-## Contributing
+## Batasan 
+1. Tidak ada login: siapa pun yang membuka aplikasi dapat memilih karyawan mana pun. Sesuai lingkup tugas, autentikasi tidak dibuat. Untuk penggunaan nyata, perlu login per karyawan atau verifikasi lain (misalnya PIN atau lokasi).
+2. Satu hari hanya satu sesi masuk dan pulang per karyawan (tidak mendukung shift ganda dalam sehari).
+3. Belum ada fitur tambah atau ubah data karyawan lewat antarmuka; data diisi lewat seeder.
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
-
-## Code of Conduct
-
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
-
-## Security Vulnerabilities
-
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
-
-## License
-
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+## Pengembangan lanjutan
+1. Login dan pembatasan akses per karyawan
+2. Ekspor riwayat ke CSV atau Excel
+3. Status kehadiran (tepat waktu, terlambat) dan hitung durasi kerja
+4. CRUD karyawan dan site
+5. Feature test untuk validasi absensi
